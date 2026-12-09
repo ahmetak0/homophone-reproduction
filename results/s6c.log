@@ -1,0 +1,8 @@
+ML vs fREML (real labels, 90 models): r = 0.9999, mean |diff| = 0.82, max |diff| = 5.69
+
+GLOBAL: real mean dAIC (ML) = 104.35 | null means over 20 rounds: mean 26.30, max 33.26 | p = 0.048
+SEGMENT: null mean dAIC (all fits) = 26.30
+  real > all 20 permutations (p_emp = 0.048): 31 / 90 models
+  normal-approx. BH-FDR q < .05: 47 / 90 models (52%); pairs with >= 1: 21 / 30
+  paper criterion dAIC > 0: 85 / 90 models
+ALLDONE

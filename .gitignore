@@ -1,0 +1,14 @@
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+# büyük / yeniden üretilebilir ara dosyalar
+data/raw/
+data/gpt2/
+data/tokens_all.parquet
+data/phone_logits_long.csv
+data/ce_gpt2.npy
+data/demo_clips.npz
+data/Z_pca50.npy
+rapor/*.aux
+rapor/*.log
+rapor/*.out

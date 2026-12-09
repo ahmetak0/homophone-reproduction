@@ -1,0 +1,205 @@
+\documentclass[conference,a4paper]{IEEEtran}
+\IEEEoverridecommandlockouts
+\usepackage{fontspec}
+\setmainfont{TeX Gyre Termes}
+\usepackage{polyglossia}
+\setdefaultlanguage{turkish}
+\setotherlanguage{english}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+\usepackage{cite}
+\graphicspath{{figs/}}
+
+\renewcommand\IEEEkeywordsname{Anahtar Kelimeler}
+\begin{document}
+
+\title{Sesteş Kelimelerde Segmental Farklar: Zaman-Normalize Spektrogramlarla LibriSpeech Üzerinde Bir Yeniden Üretim Çalışması\\[4pt]
+\large Segmental Differences in Homophones: A Replication with Time-Normalized Spectrograms on LibriSpeech}
+
+\author{\IEEEauthorblockN{Ahmet Ak}
+\IEEEauthorblockA{Elektrik-Elektronik Mühendisliği Yüksek Lisans Programı\\
+Bursa Teknik Üniversitesi, Bursa, Türkiye\\
+Öğrenci No: 24434981245}}
+
+\maketitle
+
+\begin{abstract}
+Bu çalışmada Tseng ve Baayen'in (Interspeech 2026) İngilizcede yazılışı farklı sesteş kelimelerin (\textit{their/there}, \textit{right/write} gibi) segment düzeyinde farklı telaffuz edildiği bulgusu, makalenin yöntemi farklı bir veri setine uygulanarak yeniden üretilmiştir. Kuzey Amerika TV haberleri yerine sesli kitap okumalarından oluşan LibriSpeech kullanılmış; CMUdict ile seçilen 31 sesteş çift (62 kelime, 7.241 örnek) için zaman-normalize Mel spektrogramlar çıkarılmıştır. PCA+LDA ile çift doğruluğu \%80,6 (makale \%79,3), kelime doğruluğu \%58,9 (makale \%51,1), fonem doğruluğu \%86,4 (makale \%81,5) bulunmuştur. Fonem logit yörüngeleri üzerinde ML ile kestirilen genelleştirilmiş toplamsal modellerde (GAM) ortalama $\Delta$AIC 104,4'tür (makale 54,3). GPT-2 bağlam embedding'lerinden elde edilen anlamsal ayırt edilebilirlik, spektral ayırt edilebilirliği artan biçimde öngörmektedir. Makaleye ek olarak konuşmacıya göre gruplu çapraz doğrulama ve 20 turlu permütasyon testi yapılmıştır: etki gerçektir (global $p=1/21$), ancak makalenin ``$\Delta$AIC~$>0$'' ölçütü fazla gevşektir (85/90 yerine çoklu test düzeltmesiyle 47/90 segment modeli anlamlıdır). Kod, çalışan bir Streamlit demosu ve Colab defteri açık olarak paylaşılmıştır.
+\end{abstract}
+
+\begin{english}
+\renewcommand{\abstractname}{Abstract}
+\begin{abstract}
+We replicate Tseng and Baayen (Interspeech 2026), who report that English heterographic homophones differ in their segmental realization, by applying their method to a different corpus. Using LibriSpeech read speech, 31 CMUdict homophone pairs (62 words, 7,241 tokens) were represented as time-normalized Mel spectrograms. PCA+LDA recovers the pair with 80.6\% accuracy (paper: 79.3\%), the spelling with 58.9\% (51.1\%) and phones with 86.4\% (81.5\%). ML-fitted GAMs on phone-logit trajectories give a mean $\Delta$AIC of 104.4 (54.3), and GPT-2 contextual discriminability predicts spectral discriminability. Speaker-grouped cross-validation and a 20-round permutation test confirm the effect (global $p=1/21$) but show that the criterion $\Delta$AIC~$>0$ is too lenient.
+\end{abstract}
+\end{english}
+
+\begin{IEEEkeywords}
+sesteş kelimeler, zaman-normalize spektrogram, doğrusal ayırtaç analizi, genelleştirilmiş toplamsal model, GPT-2, yeniden üretilebilirlik
+\end{IEEEkeywords}
+
+\section{Giriş}
+Klasik konuşma üretimi modellerine göre bir kelimenin sesi, fonem dizisiyle belirlenir; bu görüşte \textit{their} ile \textit{there} aynı fonemlere (ARPAbet: /DH EH R/) sahip olduğundan akustik olarak da aynıdır. Gahl \cite{gahl2008}, sesteş kelime çiftlerinde sık kullanılan üyenin daha kısa telaffuz edildiğini göstererek bu görüşü sorgulamış; benzer süre etkileri sonraki çalışmalarda da bulunmuştur \cite{lohmann2018,gahl2024}. Tseng ve Baayen \cite{tseng2026} bir adım ileri giderek farkın yalnızca sürede değil, segmentlerin kendisinde de bulunduğunu ve bu farkların kelimenin bağlamdaki anlamıyla ilişkili olduğunu öne sürmüştür.
+
+Bu çalışmanın amacı, söz konusu bulguların farklı bir veri setinde de geçerli olup olmadığını sınamaktır. Katkılarımız şunlardır: (i)~makalenin tüm analiz zinciri (form sınıflandırma, fonem logitleri ve GAM, bağlam embedding'leri) açık bir veri seti olan LibriSpeech üzerinde baştan uygulanmıştır; (ii)~makalede bulunmayan iki kontrol eklenmiştir: konuşmacıya göre gruplu çapraz doğrulama ve segment başına permütasyon testi; (iii)~yöntemsel olarak model karşılaştırmaları maksimum olabilirlik (ML) ile yapılmış ve PCA her çapraz doğrulama katında yeniden eğitilmiştir; (iv)~kod, eğitilmiş modeller, bir Streamlit demosu ve Colab defteri paylaşılmıştır.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.74\textwidth]{fig1_tnspec_right_write.png}
+\caption{\textit{right} (n=200) ve \textit{write} (n=50) için ortalama zaman-normalize Mel spektrogramlar ve fark haritası.}
+\label{fig:tn}
+\end{figure*}
+
+\section{Orijinal Çalışma}
+Tseng ve Baayen \cite{tseng2026}, ABD TV haber yayınlarından oluşan Red Hen 2016 veri setini \cite{joo2017} kullanmış ve kelime zamanlarını Gentle hizalayıcısı \cite{gentle} ile elde etmiştir. Her kelime türü en az 200 kez geçen 35 çift seçilmiş, 200'den fazla örneği olan kelimeler 200'e indirilmiştir (70 kelime, 14.000 örnek; ortalama süre 331~ms). Her örnek 21 Mel bandı $\times$ 50 zaman adımlı zaman-normalize bir spektrogramla temsil edilmiş, PCA ile 50 boyuta indirilmiş ve LDA ile sınıflandırılmıştır. Segment düzeyindeki farklar, üç çerçevelik pencerelerden hesaplanan fonem logitlerinin GAM ile modellenmesiyle incelenmiş; anlam boyutu ise GPT-2'nin bağlam embedding'leri ile ölçülmüştür.
+
+\section{Yöntem}
+\subsection{Veri ve Çift Seçimi}
+Ses ve hizalamalar için LibriSpeech \cite{panayotov2015} dev-clean, test-clean ve train-clean-100'ün 14 parçasından 6'sı kullanılmıştır. Kelime ve fonem zamanları Montreal Forced Aligner \cite{mcauliffe2017} çıktılarından alınmıştır \cite{lsalign}. Toplam 17.557 cümle, 331 konuşmacı ve 530.874 kelime örneği taranmıştır. Sesteş çiftler CMUdict sözlüğünden \cite{cmudict} yalnızca \emph{birincil} telaffuzlar kullanılarak belirlenmiştir; böylece \textit{are/or}~$\to$~/ER/ gibi zayıf form eşleşmeleri elenmiştir. Bir örneğin seçilmesi için hizalanmış fonem dizisinin sözlük telaffuzuyla birebir eşleşmesi, 10 kelimelik önceki bağlamının tekil olması ve kelimenin en az 30 kez geçmesi şart koşulmuş; 200'den fazla örnek 200'e indirilmiştir. Yazım varyantları (\textit{honor/honour} gibi) dışarıda bırakılmıştır. Tablo~\ref{tab:data} iki veri setini karşılaştırmaktadır.
+
+\begin{table}[t]
+\centering
+\caption{Orijinal çalışma ile bu çalışmanın verisi}
+\label{tab:data}
+\begin{tabular}{lll}
+\toprule
+ & Tseng ve Baayen \cite{tseng2026} & Bu çalışma \\
+\midrule
+Korpus & Red Hen 2016 (TV haber) & LibriSpeech (sesli kitap) \\
+Hizalayıcı & Gentle & Montreal Forced Aligner \\
+Çift / kelime & 35 / 70 & 31 / 62 \\
+Örnek sayısı & 14.000 & 7.241 \\
+Kelime başına & 200 & 30--200 \\
+Ort. süre (SS) & 331 (117) ms & 282 (121) ms \\
+Ort. adım (SS) & 6,5 (2,4) ms & 5,5 (2,5) ms \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.74\textwidth]{fig2_gam_their_there.png}
+\caption{\textit{their/there} için GAM ile tahmin edilen fonem logit yörüngeleri ($\pm$1,96 SH) ve segment başına $\Delta$AIC.}
+\label{fig:gam}
+\end{figure*}
+
+\subsection{Zaman-Normalize Mel Spektrogram}
+Örnekleme frekansı 16~kHz olan her kelime kesiti 0,97 katsayılı ön vurgudan geçirilmiş, $w=160$ örneklik (10~ms) Hann penceresiyle analiz edilmiştir. $N$ örnek uzunluğundaki bir kelimeden tam $T=50$ çerçeve elde etmek için adım uzunluğu
+\begin{equation}
+h=\left\lfloor \frac{N-w}{T-1}\right\rfloor
+\end{equation}
+olarak seçilmiştir. Güç spektrumu 21 Mel bandına indirgenip desibele çevrilmiş ve her örnek 1.050 boyutlu bir vektörle temsil edilmiştir (librosa \cite{mcfee2015}).
+
+\subsection{Form Sınıflandırma}
+Vektörler PCA ile 50 boyuta indirilmiş (varyansın \%91,7'si) ve LDA ile hem çift (31 sınıf) hem kelime (62 sınıf) düzeyinde sınıflandırılmıştır. PCA ile LDA tek bir \texttt{scikit-learn} \cite{pedregosa2011} işlem hattında birleştirilmiş, böylece PCA her katta yalnızca eğitim verisiyle eğitilmiştir. Başarım 10 katlı tabakalı çapraz doğrulamayla ölçülmüş; şans düzeyi, etiketleri 20 kez rastgele karıştırarak elde edilen permütasyon tabanıyla belirlenmiştir. Modelin konuşmacıyı ezberleyip ezberlemediğini sınamak için aynı kişinin hem eğitim hem test kümesinde bulunmadığı konuşmacıya göre gruplu çapraz doğrulama da uygulanmıştır.
+
+\subsection{Fonem Logitleri ve GAM}
+Makaledeki gibi her çift için ayrı bir LDA, ardışık üç çerçeveden oluşan 63 boyutlu girdilerle her zaman adımında hangi fonemin konuşulduğunu tahmin eder; böylece her örnek için 48 noktalı fonem logit yörüngeleri elde edilir (çapraz doğrulamalı). Her (çift, segment) için iki GAM kurulmuştur:
+\begin{align}
+\mathcal{M}_0&: \text{logit} \sim s(t) + C,\\
+\mathcal{M}_1&: \text{logit} \sim \text{kelime} + s(t,\text{by}=\text{kelime}) + C,
+\end{align}
+burada ortak terimler $C = s(\text{süre}) + \text{ti}(t,\text{süre}) + $ konuşmacı, önceki ve sonraki kelime için rastgele etkiler ve duraklama göstergeleridir. Kelime etkisinin gücü $\Delta\text{AIC}=\text{AIC}(\mathcal{M}_0)-\text{AIC}(\mathcal{M}_1)$ ile ölçülmüştür. İki model sabit etkilerde farklı olduğundan, REML skorları karşılaştırılabilir olmadığı için modeller \texttt{mgcv} \cite{wood2011,wood2017} ile ML yöntemiyle kestirilmiştir. Tek fonemli \textit{eye/i} çifti bu analize girememiş, kalan 30 çiftte 90 segment modeli kurulmuştur.
+
+\subsection{Permütasyon Testi}
+Makale, $\Delta\text{AIC}>0$ olan segmentleri kelime etkisi taşıyan segmentler olarak yorumlamaktadır. Bu ölçütün geçerliliğini sınamak için her çiftte kelime etiketleri örnekler arasında (bir örneğin tüm yörüngesi tek etiket taşıyacak biçimde) 20 kez karıştırılmış ve her iki model her segment için yeniden kurulmuştur (1.800 model). Hız gerekçesiyle bu modeller fREML ile kestirilmiştir; gerçek etiketlerde fREML ve ML $\Delta$AIC değerleri neredeyse aynıdır ($r=0{,}9999$). İki düzeyde test yapılmıştır: (i)~90 modelin ortalama $\Delta$AIC'si üzerinden global permütasyon testi ve (ii)~her segment modelinin kendi null dağılımına normal dağılım uydurularak hesaplanan yaklaşık $p$-değerleri, Benjamini–Hochberg \cite{benjamini1995} ile düzeltilerek.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.76\textwidth]{fig3_daic_null.png}
+\caption{Solda gerçek (90 model) ve karıştırılmış etiketli (1.800 model) $\Delta$AIC dağılımları; sağda 20 permütasyon turunun ortalama $\Delta$AIC'leri ve gerçek ortalama.}
+\label{fig:null}
+\end{figure*}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.82\textwidth]{fig4_ce_gam.png}
+\caption{Spektral logit GAM'inin kısmi etkileri: CE logiti, log frekans, süre ve önceki/sonraki kelime olasılıkları.}
+\label{fig:ce}
+\end{figure*}
+
+\subsection{Bağlam Embedding'leri}
+Her örnek için hedef kelimeyle biten beş kelimelik pencere GPT-2'ye \cite{radford2019} verilmiş ve hedef kelimenin alt-token'larının son katman vektörlerinin ortalaması 768 boyutlu bağlam embedding'i (CE) olarak alınmıştır. Her çift için iki LDA (Ledoit–Wolf büzülmeli \cite{ledoit2004}) kurulmuştur: biri spektrogramdan, diğeri CE'den. Çapraz doğrulamalı işaretli karar değerleri, örneğin doğru kelimeye ne kadar yakın olduğunu gösteren \emph{spektral} ve \emph{CE logitleri} olarak kullanılmıştır. Spektral logit, CE logiti, süre, log frekans, önceki/sonraki kelime olasılıkları ve duraklama göstergeleriyle scaled-$t$ dağılımlı bir GAM ile modellenmiştir.
+
+\section{Sonuçlar}
+
+\begin{table}[t]
+\centering
+\caption{Makale ve bu çalışmanın sonuçları}
+\label{tab:res}
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{lcc}
+\toprule
+Ölçüm & Makale \cite{tseng2026} & Bu çalışma \\
+\midrule
+Çift doğruluğu (perm.) & 79,30 (2,82) & 80,61 (4,74) \\
+Kelime doğruluğu (perm.) & 51,13 (1,43) & 58,87 (2,32) \\
+Gruplu CV: çift / kelime & --- & 80,04 / 57,49 \\
+Fonem doğruluğu (perm.) & 81,53 (39,01) & 86,39 (41,62) \\
+Ortalama $\Delta$AIC & 54,28 & 104,35 \\
+Null ortalama $\Delta$AIC (20 tur) & --- & 26,30 \\
+FDR ile anlamlı segment & --- & 47 / 90 \\
+$\Delta$AIC $>0$ olan segment & --- & 85 / 90 \\
+Spektral logit doğr. (perm.) & 0,75 (0,65) & 0,71 (0,59) \\
+CE logit doğruluğu & 0,99 & 0,998 \\
+CE logiti $\to$ spektral logit & artan & artan \\
+Frekans etkisi & U şeklinde & ters U \\
+Süre etkisi & çok az & güçlü \\
+\bottomrule
+\multicolumn{3}{l}{\footnotesize Doğruluklar \% olarak; parantez içinde permütasyon tabanı.}
+\end{tabular}
+\end{table}
+
+\subsection{Form Sınıflandırma}
+Tüm sonuçlar Tablo~\ref{tab:res}'de makaleyle karşılaştırılmıştır. Şekil~\ref{fig:tn}, \textit{right} ve \textit{write} için ortalama zaman-normalize spektrogramları göstermektedir: genel şekil aynı olsa da fark haritası sistematik farklar içermektedir. LDA, 31 çiftten hangisinin söylendiğini \%80,61 (SH 0,58), 62 kelimeden hangisinin söylendiğini \%58,87 (SH 0,67) doğrulukla bulmaktadır. Permütasyon tabanları sırasıyla \%4,74 ve \%2,32'dir. Bir çiftin içinde fonemler aynı olduğundan, yazımın şansın çok üstünde tahmin edilmesi akustik sinyalin kelimeye özgü ayrıntı taşıdığını göstermektedir. Konuşmacıya göre gruplu doğrulamada sonuçlar neredeyse değişmemektedir (\%80,04 ve \%57,49); yani model konuşmacı kimliğini ezberlememektedir.
+
+
+\subsection{Fonem Logitleri ve GAM}
+Çift başına fonem sınıflandırıcıları ortalama \%86,39 doğruluğa ulaşmaktadır (permütasyon \%41,62). ML ile kurulan 90 segment modelinde ortalama $\Delta$AIC 104,35'tir; en büyük çift ortalaması \textit{their/there} (448,9), en küçüğü \textit{ate/eight} ($-9{,}2$) içindir. Makalede de en büyük değer bir çiftte (mail/male, 187,4), en küçüğü negatif bir değerde (banned/band, $-1{,}6$) görülmüştür. Şekil~\ref{fig:gam}, \textit{their/there} için /DH/ ve /EH/ segmentlerinde yörüngelerin özellikle ikinci yarıda ayrıştığını göstermektedir. 30 çiftin 29'unda en az bir segmentte $\Delta\text{AIC}>0$'dır.
+
+
+\subsection{Permütasyon Testi}
+Kelime etiketleri karıştırıldığında bile ortalama $\Delta$AIC sıfır değil 26,30'dur (Şekil~\ref{fig:null}); kelimeye özel model daha esnek olduğundan gürültüyü de kısmen yakalamaktadır. Gerçek ortalama (104,35), 20 permütasyon turunun hiçbirinde aşılmamıştır (null ortalamaları $26{,}30\pm4{,}73$, en büyük 33,26); global $p=1/21$ olup bu, 20 turla ulaşılabilecek en küçük değerdir ve gerçek değer null dağılımın yaklaşık 16 standart sapma üstündedir. Segment düzeyinde ise 90 modelin 31'i 20 permütasyonun tamamını aşmakta, normal yaklaşım ve FDR düzeltmesiyle 47'si (\%52; 21 çift) anlamlı bulunmaktadır. Makalenin ölçütü ($\Delta\text{AIC}>0$) ise 85 modeli ``etkili'' saymaktadır.
+
+
+\subsection{Bağlam Embedding'leri}
+Çift başına LDA, kelimeyi spektrogramdan 0,71 (permütasyon 0,59), CE'den 0,998 doğrulukla sınıflandırmaktadır; makaledeki değerler 0,75, 0,65 ve 0,99'dur. GAM'de CE logitinin spektral logit üzerindeki etkisi genel olarak artandır ($\chi^2=273{,}4$, $p<10^{-15}$; Şekil~\ref{fig:ce}): bağlamda anlamı daha belirgin olan örnekler sesçe de daha ayırt edilebilirdir. Bu, makalenin temel bulgusuyla örtüşmektedir. Duraklamadan sonra gelen örneklerin spektral logiti daha yüksektir ($p<10^{-8}$). Frekans etkisi bizde ters U biçimindedir; bağlam olasılıklarının etkisi ise yalnızca sonraki kelime olası ve önceki kelime olası değilken pozitiftir.
+
+
+\section{Tartışma}
+Makalenin ana bulguları farklı bir korpusta, farklı bir hizalayıcıyla ve daha az örnekle tekrarlanmıştır: sesteş kelimeler spektrogramdan ayırt edilebilmekte, farklar belirli segmentlerde yoğunlaşmakta ve anlamsal ayırt edilebilirlikle birlikte artmaktadır. Doğrulukların ve $\Delta$AIC'nin bizde daha yüksek çıkması büyük olasılıkla verinin niteliğinden kaynaklanmaktadır: sesli kitap okuması TV haberlerine göre daha temiz ve daha az değişkendir; ayrıca \textit{their/there} gibi sık çiftlerde 200 örneğe kadar çıkılmakta, bu da GAM'lerin istatistiksel gücünü artırmaktadır.
+
+Farklı çıkan sonuçlar şunlardır. Frekans etkisi makalede U, bizde ters U biçimindedir; frekanslar LibriSpeech'in kendisinden sayılmıştır ve en sık kelimeler işlev kelimeleridir (\textit{their, to, for}). Süre bizde güçlü bir etkendir; bunun bir nedeni, okuma konuşmasında sürenin vurgu ve okuma hızıyla daha sistematik değişmesi olabilir. Bağlam olasılıklarının etkisi, yaklaşık yarım milyon kelimeden hesaplanan seyrek ikili olasılıklar nedeniyle yalnızca kısmen tekrarlanmıştır.
+
+Permütasyon testi önemli bir yöntemsel noktaya işaret etmektedir: kelimeye özel GAM, rastgele etiketlerde bile ortalama 26 AIC puanı kazanmaktadır. Bu nedenle $\Delta\text{AIC}>0$ eşiği bir etkinin varlığı için yeterli değildir; etki global düzeyde çok güçlü olmakla birlikte segment düzeyinde modellerin yaklaşık yarısı çoklu test düzeltmesinden sonra anlamlı kalmaktadır.
+
+\textbf{Sınırlılıklar.} 20 permütasyon, segment düzeyinde kesin $p$-değerleri için yetersizdir; bu düzeydeki $p$-değerleri yaklaşık olarak hesaplanmıştır. \textit{read/red} çifti yalnızca geçmiş zaman okunuşunda seslidir ve sözlük eşleşmesi bu ayrımı yapamaz. Hizalama hataları fonem etiketlerine yansıyabilir. Kayıtlar okuma konuşmasıdır; bulguların günlük konuşmaya genellenmesi için Red Hen gibi doğal konuşma verileriyle sınanması gerekir.
+
+\section{Sonuç}
+Tseng ve Baayen'in \cite{tseng2026} yöntemi LibriSpeech üzerinde baştan uygulanmış ve temel bulguları tekrarlanmıştır: İngilizce sesteş kelimeler akustik olarak özdeş değildir; farklar belirli segmentlerde ortaya çıkmakta ve kelimenin bağlamdaki anlamıyla ilişkili görünmektedir. Konuşmacıya göre gruplu doğrulama sonuçların konuşmacı ezberinden kaynaklanmadığını, permütasyon testi ise etkinin gerçek olduğunu ama $\Delta\text{AIC}>0$ ölçütünün fazla gevşek olduğunu göstermiştir. Kod, eğitilmiş modeller, Streamlit demosu ve Colab defteri proje deposunda yer almaktadır: \url{https://github.com/ahmetak0/homophone-reproduction}.
+
+\begin{thebibliography}{99}
+\bibitem{gahl2008} S. Gahl, ``Time and thyme are not homophones: The effect of lemma frequency on word durations in spontaneous speech,'' \textit{Language}, vol. 84, no. 3, pp. 474--496, 2008.
+\bibitem{lohmann2018} A. Lohmann, ``Cut (n) and cut (v) are not homophones: Lemma frequency affects the duration of noun--verb conversion pairs,'' \textit{Journal of Linguistics}, vol. 54, no. 4, pp. 753--777, 2018.
+\bibitem{gahl2024} S. Gahl and R. H. Baayen, ``Time and thyme again: Connecting English spoken word duration to models of the mental lexicon,'' \textit{Language}, vol. 100, no. 4, pp. 623--670, 2024.
+\bibitem{tseng2026} Y.-H. Tseng and R. H. Baayen, ``Time-normalized spectrograms reveal segmental differences in English heterographic homophones,'' in \textit{Proc. Interspeech 2026}, pp. 538--543, doi: 10.21437/Interspeech.2026-793.
+\bibitem{joo2017} J. Joo, F. F. Steen, and M. Turner, ``Red Hen Lab: Dataset and tools for multimodal human communication research,'' \textit{KI-Künstliche Intelligenz}, vol. 31, pp. 357--361, 2017.
+\bibitem{gentle} R. Ochshorn and M. Hawkins, ``Gentle: A robust yet lenient forced aligner,'' GitHub, 2017. Accessed: Dec. 9, 2026. [Online]. Available: \url{https://github.com/lowerquality/gentle}
+\bibitem{panayotov2015} V. Panayotov, G. Chen, D. Povey, and S. Khudanpur, ``LibriSpeech: An ASR corpus based on public domain audio books,'' in \textit{Proc. IEEE ICASSP}, 2015, pp. 5206--5210.
+\bibitem{mcauliffe2017} M. McAuliffe, M. Socolof, S. Mihuc, M. Wagner, and M. Sonderegger, ``Montreal Forced Aligner: Trainable text-speech alignment using Kaldi,'' in \textit{Proc. Interspeech}, 2017, pp. 498--502.
+\bibitem{lsalign} ``LibriSpeech alignments,'' Hugging Face Datasets. Accessed: Dec. 9, 2026. [Online]. Available: \url{https://huggingface.co/datasets/gilkeyio/librispeech-alignments}
+\bibitem{cmudict} Carnegie Mellon University, ``The CMU Pronouncing Dictionary.'' Accessed: Dec. 9, 2026. [Online]. Available: \url{http://www.speech.cs.cmu.edu/cgi-bin/cmudict}
+\bibitem{mcfee2015} B. McFee \textit{et al.}, ``librosa: Audio and music signal analysis in Python,'' in \textit{Proc. 14th Python in Science Conf.}, 2015.
+\bibitem{pedregosa2011} F. Pedregosa \textit{et al.}, ``Scikit-learn: Machine learning in Python,'' \textit{Journal of Machine Learning Research}, vol. 12, pp. 2825--2830, 2011.
+\bibitem{wood2011} S. N. Wood, ``Fast stable restricted maximum likelihood and marginal likelihood estimation of semiparametric generalized linear models,'' \textit{J. Royal Statistical Society B}, vol. 73, no. 1, pp. 3--36, 2011.
+\bibitem{wood2017} S. N. Wood, \textit{Generalized Additive Models: An Introduction with R}, 2nd ed. Boca Raton, FL: CRC Press, 2017.
+\bibitem{benjamini1995} Y. Benjamini and Y. Hochberg, ``Controlling the false discovery rate: A practical and powerful approach to multiple testing,'' \textit{J. Royal Statistical Society B}, vol. 57, no. 1, pp. 289--300, 1995.
+\bibitem{radford2019} A. Radford, J. Wu, R. Child, D. Luan, D. Amodei, and I. Sutskever, ``Language models are unsupervised multitask learners,'' OpenAI teknik rapor, 2019.
+\bibitem{ledoit2004} O. Ledoit and M. Wolf, ``A well-conditioned estimator for large-dimensional covariance matrices,'' \textit{J. Multivariate Analysis}, vol. 88, no. 2, pp. 365--411, 2004.
+\end{thebibliography}
+
+\end{document}

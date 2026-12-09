@@ -1,0 +1,27 @@
+
+Family: Scaled t(4.418,13.118) 
+Link function: identity 
+
+Formula:
+spectral_logit ~ s(ce_logit) + s(dur) + s(logfreq, k = 6) + te(p_prev, 
+    p_next) + pre_pause + post_pause
+
+Parametric coefficients:
+            Estimate Std. Error z value Pr(>|z|)    
+(Intercept)   7.8499     0.2176  36.077  < 2e-16 ***
+pre_pause1    3.8682     0.6727   5.751 8.89e-09 ***
+post_pause1   1.1644     0.6307   1.846   0.0649 .  
+---
+Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+
+Approximate significance of smooth terms:
+                    edf Ref.df Chi.sq  p-value    
+s(ce_logit)       7.982  8.707  273.4  < 2e-16 ***
+s(dur)            6.736  7.802  136.3  < 2e-16 ***
+s(logfreq)        4.900  4.993  464.8  < 2e-16 ***
+te(p_prev,p_next) 6.356  7.284   32.2 4.51e-05 ***
+---
+Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+
+R-sq.(adj) =  0.0919   Deviance explained = 9.01%
+-REML =  30657  Scale est. = 1         n = 7241

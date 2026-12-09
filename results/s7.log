@@ -1,0 +1,38 @@
+CE 0 / 7241
+CE 2000 / 7241
+CE 4000 / 7241
+CE 6000 / 7241
+CE done 284s
+[295s] their/there        spectral 0.62  CE 1.00  perm 0.53
+[306s] to/two             spectral 0.75  CE 1.00  perm 0.48
+[316s] know/no            spectral 0.67  CE 1.00  perm 0.53
+[327s] for/four           spectral 0.69  CE 1.00  perm 0.47
+[337s] knew/new           spectral 0.66  CE 0.99  perm 0.49
+[347s] hear/here          spectral 0.66  CE 1.00  perm 0.48
+[357s] sea/see            spectral 0.66  CE 1.00  perm 0.54
+[368s] eye/i              spectral 0.86  CE 1.00  perm 0.46
+[378s] son/sun            spectral 0.61  CE 1.00  perm 0.47
+[388s] passed/past        spectral 0.59  CE 1.00  perm 0.62
+[397s] wood/would         spectral 0.83  CE 1.00  perm 0.57
+[407s] hour/our           spectral 0.75  CE 1.00  perm 0.54
+[417s] read/red           spectral 0.65  CE 1.00  perm 0.52
+[427s] scene/seen         spectral 0.75  CE 1.00  perm 0.69
+[437s] threw/through      spectral 0.76  CE 0.99  perm 0.69
+[447s] right/write        spectral 0.72  CE 1.00  perm 0.70
+[457s] marry/mary         spectral 0.66  CE 1.00  perm 0.47
+[467s] peace/piece        spectral 0.60  CE 0.99  perm 0.38
+[477s] an/anne            spectral 0.91  CE 1.00  perm 0.74
+[487s] weather/whether    spectral 0.79  CE 1.00  perm 0.49
+[497s] weak/week          spectral 0.59  CE 1.00  perm 0.50
+[507s] war/wore           spectral 0.74  CE 1.00  perm 0.55
+[518s] made/maid          spectral 0.82  CE 1.00  perm 0.76
+[527s] do/due             spectral 0.82  CE 1.00  perm 0.73
+[537s] road/rode          spectral 0.62  CE 0.99  perm 0.68
+[546s] ate/eight          spectral 0.65  CE 1.00  perm 0.66
+[556s] forth/fourth       spectral 0.67  CE 1.00  perm 0.65
+[567s] principal/principle spectral 0.74  CE 1.00  perm 0.52
+[577s] some/sum           spectral 0.83  CE 1.00  perm 0.81
+[588s] wear/where         spectral 0.85  CE 0.99  perm 0.81
+[598s] bare/bear          spectral 0.60  CE 0.99  perm 0.68
+{'spectral_acc': '0.713 (SE 0.016)', 'ce_acc': '0.998 (SE 0.001)', 'perm_acc': '0.587 (SE 0.021)'}
+ALLDONE
